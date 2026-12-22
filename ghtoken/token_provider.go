@@ -1,6 +1,8 @@
 package ghtoken
 
 import (
+	"errors"
+	"fmt"
 	"os"
 	"strconv"
 
@@ -35,15 +37,21 @@ func NewGhTokenProvider(cfg GhTokenProviderCfg) (GhTokenProvider, error) {
 	}
 
 	if isSetAppId && isSetAppInstId && isSetAppPrivKey {
-		appId, err := strconv.Atoi(appIdStr)
+		appId, err := atoiEnv(cfg.AppIdVarName, appIdStr)
 		if err != nil {
 			return nil, err
 		}
-		appInstId, err := strconv.Atoi(appInstIdStr)
+		appInstId, err := atoiEnv(cfg.AppInstIdVarName, appInstIdStr)
 		if err != nil {
 			return nil, err
 		}
-		return providers.NewGhAppTokenProvider(appPemKey, appId, appInstId, ghApiUrl)
+		// Returning the constructor's results directly would wrap a nil
+		// pointer in a non-nil interface on failure.
+		p, err := providers.NewGhAppTokenProvider(appPemKey, appId, appInstId, ghApiUrl)
+		if err != nil {
+			return nil, err
+		}
+		return p, nil
 	} else if isSetPatVar {
 		return providers.NewGhPatProvider(patVal)
 	} else if isSetStdPatVar {
@@ -53,4 +61,14 @@ func NewGhTokenProvider(cfg GhTokenProviderCfg) (GhTokenProvider, error) {
 	} else {
 		return nil, ErrNoCredsProvided{}
 	}
+}
+
+// atoiEnv reports a parse failure by variable name only: the value may be a
+// secret assigned to the wrong variable.
+func atoiEnv(name, value string) (int, error) {
+	n, err := strconv.Atoi(value)
+	if err != nil {
+		return 0, fmt.Errorf("environment variable %s is not a valid integer: %w", name, errors.Unwrap(err))
+	}
+	return n, nil
 }

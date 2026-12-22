@@ -1,13 +1,61 @@
 package ghtoken
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/bombfork/gh-token-go/internal/testutils"
 )
+
+func TestNewGhTokenProviderDefault_Using_Gh_App_FailureDoesNotLeakKey(t *testing.T) {
+	testServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+	}))
+	defer testServer.Close()
+
+	t.Setenv("GH_TKN_APP_ID", "12345")
+	t.Setenv("GH_TKN_APP_INST_ID", "67890")
+	t.Setenv("GH_TKN_APP_PRIVATE_KEY", testutils.FakeValidPemKey)
+	t.Setenv("GH_TKN_API_URL", testServer.URL)
+
+	provider, err := NewGhTokenProviderDefault()
+	if err == nil {
+		t.Fatal("expected error, got nil")
+	}
+	if provider != nil {
+		t.Fatal("expected provider to be nil")
+	}
+	for _, line := range strings.Split(testutils.FakeValidPemKey, "\n") {
+		if strings.Contains(err.Error(), line) {
+			t.Fatalf("private key material %q found in %q", line, err.Error())
+		}
+	}
+}
+
+func TestNewGhTokenProviderDefault_NonNumericIdDoesNotLeakValue(t *testing.T) {
+	t.Setenv("GH_TKN_APP_ID", "secret-in-the-wrong-variable")
+	t.Setenv("GH_TKN_APP_INST_ID", "67890")
+	t.Setenv("GH_TKN_APP_PRIVATE_KEY", testutils.FakeValidPemKey)
+
+	_, err := NewGhTokenProviderDefault()
+	if err == nil {
+		t.Fatal("expected error, got nil")
+	}
+	if !errors.Is(err, strconv.ErrSyntax) {
+		t.Fatalf("expected a syntax error, got %v", err)
+	}
+	if strings.Contains(err.Error(), "secret-in-the-wrong-variable") {
+		t.Fatalf("variable value found in %q", err.Error())
+	}
+	if !strings.Contains(err.Error(), "GH_TKN_APP_ID") {
+		t.Fatalf("expected variable name in %q", err.Error())
+	}
+}
 
 func TestNewGhTokenProviderDefault_NoCreds_Failure(t *testing.T) {
 	if err := os.Unsetenv("GH_TKN"); err != nil {

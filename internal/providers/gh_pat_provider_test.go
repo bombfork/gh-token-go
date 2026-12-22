@@ -1,8 +1,19 @@
 package providers
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 )
+
+func TestGhPatProvider_FormatDoesNotLeakToken(t *testing.T) {
+	provider := &ghPatProviderImpl{token: "test-token"}
+	for _, verb := range []string{"%v", "%+v", "%#v", "%s", "%q", "%d", "%x"} {
+		if text := fmt.Sprintf(verb, provider); strings.Contains(text, "test-token") {
+			t.Fatalf("token found in %q", text)
+		}
+	}
+}
 
 func TestGhPatProvider_GetToken_Success(t *testing.T) {
 	provider := &ghPatProviderImpl{token: "test-token"}
