@@ -29,10 +29,16 @@ func NewGhAppTokenProvider(pemKey string, appID int, installationID int, apiUrl 
 		ghApiUrl:       apiUrl,
 	}
 	if err := p.refreshToken(); err != nil {
-		return nil, fmt.Errorf("could not create GhAppTokenProvider with the provided parameters: appId=%d, installationId=%d, pemKey=%s, apiUrl=%s, err=%v", appID, installationID, pemKey, apiUrl, err)
+		return nil, fmt.Errorf("could not create GhAppTokenProvider with the provided parameters: appId=%d, installationId=%d, apiUrl=%s: %w", appID, installationID, apiUrl, err)
 	}
 	log.Println("GhAppTokenProvider created successfully")
 	return p, nil
+}
+
+// Format keeps the private key and the token out of any formatted output,
+// whatever the verb.
+func (t *ghAppTokenProviderImpl) Format(f fmt.State, _ rune) {
+	_, _ = fmt.Fprintf(f, "GhAppTokenProvider{appId=%d, installationId=%d, apiUrl=%s}", t.appID, t.installationID, t.ghApiUrl)
 }
 
 func (t *ghAppTokenProviderImpl) GetToken() (string, error) {
