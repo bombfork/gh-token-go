@@ -6,23 +6,16 @@ gotestsum = "latest"
 [env]
 _.file = ".env.yaml"
 
-[tasks.bump-deps]
-description = "update all dependencies"
+[tasks.bump-tools]
+description = "update the tools and the Go toolchain line (module dependencies are updated by updater)"
 run = '''
   set -e
-  min_go_before=$(awk '/^go /{print $2}' go.mod)
   echo "Updating tools..."
   mise up
   echo "Updating the toolchain line to the latest Go release..."
   go get toolchain@latest
-  echo "Updating go.mod and go.sum files..."
-  go get -u ./...
   echo "Cleaning up go.mod and go.sum files..."
   go mod tidy
-  min_go_after=$(awk '/^go /{print $2}' go.mod)
-  if [ "${min_go_before}" != "${min_go_after}" ]; then
-    echo "WARNING: a dependency raised the minimum Go version from ${min_go_before} to ${min_go_after}"
-  fi
 '''
 
 [tasks.format]

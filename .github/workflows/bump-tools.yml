@@ -1,4 +1,4 @@
-name: Bump Dependencies
+name: Bump Tools
 
 permissions:
   contents: write
@@ -26,7 +26,7 @@ jobs:
       - uses: jdx/mise-action@v2
         with:
           cache: false # cache hits prevent proper go version bumps
-      - run: mise run bump-deps
+      - run: mise run bump-tools
       - uses: actions/create-github-app-token@v2
         id: app-token
         with:
@@ -35,23 +35,23 @@ jobs:
       - uses: peter-evans/create-pull-request@v7
         id: create_pr
         with:
-          commit-message: 'fix: upgrade all dependencies at once'
-          title: 'fix: upgrade all dependencies at once'
+          commit-message: 'fix: upgrade tools and go toolchain'
+          title: 'fix: upgrade tools and go toolchain'
           body: |
-            This PR bumps all dependencies to their latest versions.
+            This PR bumps the mise tools and the Go toolchain line. Module dependencies are handled by the updater workflow.
             It was created by [this](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) workflow run.
-          branch: 'bump-deps'
+          branch: 'bump-tools'
           delete-branch: true
           labels: 'dependencies'
           token: ${{ steps.app-token.outputs.token }}
           sign-commits: true
-      - name: Norify on failure
+      - name: Notify on failure
         if: failure()
         uses: appleboy/discord-action@v1.2.0
         with:
           webhook_url: ${{ secrets.DISCORD_TECH_WEBHOOK }}
           message: |
-            The bump dependencies workflow failed.
+            The bump tools workflow failed.
             Please check the logs for more details
             - **Workflow**: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       - name: Notify on Discord
@@ -60,5 +60,5 @@ jobs:
         with:
           webhook_url: ${{ secrets.DISCORD_TECH_WEBHOOK }}
           message: |
-            A new pull request has been created to bump dependencies:
+            A new pull request has been created to bump tools:
             - **PR**: ${{ steps.create_pr.outputs.pull-request-url }}
