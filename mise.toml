@@ -9,24 +9,20 @@ _.file = ".env.yaml"
 [tasks.bump-deps]
 description = "update all dependencies"
 run = '''
-  echo "Saving current go version"
-  current_go_version=$(mise ls -cl go --json | jq -r '.[].version')
-  echo "Current go version is ${current_go_version}"
-  echo "Updating all dependencies..."
+  set -e
+  min_go_before=$(awk '/^go /{print $2}' go.mod)
+  echo "Updating tools..."
   mise up
-  echo "Removing go.mod go.sum entries for 'go' directive..."
-  sed -i "/^go .*/d" go.mod
-  echo "Re-installing tools..."
-  mise install
-  echo "Updating GOROOT"
-  new_go_version=$(mise ls -cl go --json | jq -r '.[].version')
-  echo "New go version : ${new_go_version}"
-  export GOROOT=$(echo "${GOROOT}" | sed s'/$current_go_version/$new_go_version/')
-  echo "New GOROOT is ${GOROOT}"
+  echo "Updating the toolchain line to the latest Go release..."
+  go get toolchain@latest
   echo "Updating go.mod and go.sum files..."
   go get -u ./...
   echo "Cleaning up go.mod and go.sum files..."
   go mod tidy
+  min_go_after=$(awk '/^go /{print $2}' go.mod)
+  if [ "${min_go_before}" != "${min_go_after}" ]; then
+    echo "WARNING: a dependency raised the minimum Go version from ${min_go_before} to ${min_go_after}"
+  fi
 '''
 
 [tasks.format]
@@ -56,6 +52,13 @@ fi
 [tasks.test]
 description = "test"
 run = "gotestsum --format testname"
+
+[tasks.test-min-go]
+description = "test with the minimum Go version declared in go.mod"
+# A fixed GOTOOLCHAIN also stops go from switching to the toolchain line.
+run = '''
+  GOTOOLCHAIN=go$(awk '/^go /{print $2}' go.mod) gotestsum --format testname
+'''
 
 [tasks.coverage]
 description = "Print a test coverage report"
