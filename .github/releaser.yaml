@@ -3,6 +3,9 @@ adapter:
     build:
         command: ""
         artifacts: []
+commit:
+    conventions:
+        deps: patch
 release:
     auth:
         mode: github_app

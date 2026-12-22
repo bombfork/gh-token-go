@@ -1,0 +1,57 @@
+name: updater
+
+# updater authenticates as the maintenance GitHub App, not with the workflow
+# token.
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Show what would be done without writing to GitHub'
+        type: boolean
+        default: false
+  schedule:
+    - cron: '0 1 * * 6'  # Every Saturday at 01:00, after the tools bump
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  MISE_EXPERIMENTAL: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      # updater drives the go command, which mise installs.
+      - uses: jdx/mise-action@v2
+      - uses: bombfork/updater@4c6a4eb9a3aa6bf8dea53bb49a4320686ac60223 # v0.3.0
+        id: updater
+        with:
+          version: v0.3.0
+          app-id: ${{ vars.MAINTENANCE_APP_ID }}
+          app-installation-id: ${{ vars.MAINTENANCE_APP_INST_ID }}
+          app-private-key: ${{ secrets.MAINTENANCE_APP_PEM }}
+          dry-run: ${{ inputs.dry_run || false }}
+      - name: Notify on failure
+        if: failure()
+        uses: appleboy/discord-action@v1.2.0
+        with:
+          webhook_url: ${{ secrets.DISCORD_TECH_WEBHOOK }}
+          message: |
+            The updater workflow failed.
+            Please check the logs for more details
+            - **Workflow**: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      - name: Notify on Discord
+        if: steps.updater.outputs.opened != ''
+        uses: appleboy/discord-action@v1.2.0
+        with:
+          webhook_url: ${{ secrets.DISCORD_TECH_WEBHOOK }}
+          message: |
+            New pull requests have been created to update dependencies:
+            ${{ steps.updater.outputs.opened }}
