@@ -13,7 +13,7 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: '0 1 * * 6'  # Every Saturday at 01:00, after the tools bump
+    - cron: '0 1 * * 6'  # Every Saturday at 01:00
 
 concurrency:
   group: ${{ github.workflow }}
@@ -28,12 +28,12 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      # updater drives the go command, which mise installs.
+      # updater drives the go and mise commands; mise installs go.
       - uses: jdx/mise-action@v2
-      - uses: bombfork/updater@8d3e0f75021a680775dd2b3a183b41e1b065f520 # v0.4.0
+      - uses: bombfork/updater@7ab843f17b400c4c18341876904988b2fd68f6e2 # v0.5.0
         id: updater
         with:
-          version: v0.4.0
+          version: v0.5.0
           app-id: ${{ vars.MAINTENANCE_APP_ID }}
           app-installation-id: ${{ vars.MAINTENANCE_APP_INST_ID }}
           app-private-key: ${{ secrets.MAINTENANCE_APP_PEM }}
