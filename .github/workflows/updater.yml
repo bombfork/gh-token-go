@@ -15,15 +15,15 @@ on:
   schedule:
     - cron: '0 1 * * 6'  # Every Saturday at 01:00
 
-concurrency:
-  group: ${{ github.workflow }}
-  cancel-in-progress: false
-
 env:
   MISE_EXPERIMENTAL: true
 
 jobs:
   update:
+    # The latest run replaces one still in progress on the same ref.
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
