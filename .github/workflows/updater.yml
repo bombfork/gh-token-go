@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # updater drives the go and mise commands; mise installs go.
       - uses: jdx/mise-action@v2
       - uses: bombfork/updater@4232e82893208342998c7776b69dcb7a871b60d3 # v0.10.0
