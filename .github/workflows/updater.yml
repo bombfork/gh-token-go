@@ -30,10 +30,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # updater drives the go and mise commands; mise installs go.
       - uses: jdx/mise-action@c37c93293d6b742fc901e1406b8f764f6fb19dac # v2
-      - uses: bombfork/updater@3e9effab34477c4cdc9e76363afed1ad465a58e0 # v0.11.0
+      - uses: bombfork/updater@c0854b87cf6e8f09f3a3090cfe7d4f01542857ae # v0.12.0
         id: updater
         with:
-          version: v0.11.0
+          version: v0.12.0
           app-id: ${{ vars.MAINTENANCE_APP_ID }}
           app-installation-id: ${{ vars.MAINTENANCE_APP_INST_ID }}
           app-private-key: ${{ secrets.MAINTENANCE_APP_PEM }}
