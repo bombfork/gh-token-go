@@ -394,3 +394,55 @@ func TestNewGhTokenProviderDefault_Using_All_Success(t *testing.T) {
 		t.Fatalf("expected token 'mocked-token-value', got %v", token)
 	}
 }
+
+func TestNewGhTokenProviderDefault_BlankVariablesAreUnset(t *testing.T) {
+	names := []string{
+		"GH_TKN_APP_ID", "GH_TKN_APP_INST_ID", "GH_TKN_APP_PRIVATE_KEY",
+		"GH_TKN", "GITHUB_TOKEN", "GH_TOKEN", "GH_TKN_API_URL",
+	}
+
+	for _, blank := range []string{"", " \n"} {
+		for _, name := range []string{"GH_TKN", "GITHUB_TOKEN", "GH_TOKEN"} {
+			t.Run(name+" with the others set to "+strconv.Quote(blank), func(t *testing.T) {
+				for _, n := range names {
+					t.Setenv(n, blank)
+				}
+				t.Setenv(name, "mocked-token-value")
+
+				provider, err := NewGhTokenProviderDefault()
+				if err != nil {
+					t.Fatalf("expected no error, got %v", err)
+				}
+				token, err := provider.GetToken()
+				if err != nil {
+					t.Fatalf("expected no error, got %v", err)
+				}
+				if token != "mocked-token-value" {
+					t.Fatalf("expected token 'mocked-token-value', got %v", token)
+				}
+			})
+		}
+
+		t.Run("all set to "+strconv.Quote(blank), func(t *testing.T) {
+			for _, n := range names {
+				t.Setenv(n, blank)
+			}
+
+			_, err := NewGhTokenProviderDefault()
+			if !errors.Is(err, ErrNoCredsProvided{}) {
+				t.Fatalf("expected ErrNoCredsProvided, got %v", err)
+			}
+		})
+	}
+}
+
+func TestLookupEnv_BlankApiUrlIsUnset(t *testing.T) {
+	t.Setenv("GH_TKN_API_URL", "")
+	if _, isSet := lookupEnv("GH_TKN_API_URL"); isSet {
+		t.Fatal("expected a blank variable to be unset")
+	}
+	t.Setenv("GH_TKN_API_URL", "https://ghe.example.com/api/v3")
+	if value, isSet := lookupEnv("GH_TKN_API_URL"); !isSet || value != "https://ghe.example.com/api/v3" {
+		t.Fatalf("expected the value to be returned as is, got %q, %v", value, isSet)
+	}
+}

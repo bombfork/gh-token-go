@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/bombfork/gh-token-go/internal/providers"
 )
@@ -24,13 +25,13 @@ func NewGhTokenProviderDefault() (GhTokenProvider, error) {
 }
 
 func NewGhTokenProvider(cfg GhTokenProviderCfg) (GhTokenProvider, error) {
-	appIdStr, isSetAppId := os.LookupEnv(cfg.AppIdVarName)
-	appInstIdStr, isSetAppInstId := os.LookupEnv(cfg.AppInstIdVarName)
-	appPemKey, isSetAppPrivKey := os.LookupEnv(cfg.AppPemKeyVarName)
-	patVal, isSetPatVar := os.LookupEnv(cfg.PatVarName)
-	ghApiUrl, isSetGhApiUrl := os.LookupEnv(cfg.GhApiUrlVarName)
-	stdPatVal, isSetStdPatVar := os.LookupEnv("GITHUB_TOKEN")
-	stdPatAltVal, isSetStdPatAltVar := os.LookupEnv("GH_TOKEN")
+	appIdStr, isSetAppId := lookupEnv(cfg.AppIdVarName)
+	appInstIdStr, isSetAppInstId := lookupEnv(cfg.AppInstIdVarName)
+	appPemKey, isSetAppPrivKey := lookupEnv(cfg.AppPemKeyVarName)
+	patVal, isSetPatVar := lookupEnv(cfg.PatVarName)
+	ghApiUrl, isSetGhApiUrl := lookupEnv(cfg.GhApiUrlVarName)
+	stdPatVal, isSetStdPatVar := lookupEnv("GITHUB_TOKEN")
+	stdPatAltVal, isSetStdPatAltVar := lookupEnv("GH_TOKEN")
 
 	if !isSetGhApiUrl {
 		ghApiUrl = "https://api.github.com"
@@ -61,6 +62,14 @@ func NewGhTokenProvider(cfg GhTokenProviderCfg) (GhTokenProvider, error) {
 	} else {
 		return nil, ErrNoCredsProvided{}
 	}
+}
+
+// lookupEnv is os.LookupEnv for a variable that counts as unset when it is
+// blank. GitHub Actions defines the variables of an action's env mapping even
+// when the inputs they come from were not given.
+func lookupEnv(name string) (string, bool) {
+	value := os.Getenv(name)
+	return value, strings.TrimSpace(value) != ""
 }
 
 // atoiEnv reports a parse failure by variable name only: the value may be a
